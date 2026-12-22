@@ -3,13 +3,11 @@ from pathlib import Path
 
 
 def parse_month(date_str):
-    """Extract numeric month (1-12) from a M/D/YYYY date string."""
     month_part = date_str.strip().split("/")[0]
     return int(month_part)
 
 
 def load_sales_data(filepath):
-    """Read supermarket sales CSV and convert numeric columns to numbers."""
     path = Path(filepath)
     records = []
     with path.open(mode="r", encoding="utf-8", newline="") as f:

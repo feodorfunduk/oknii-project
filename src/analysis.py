@@ -16,12 +16,10 @@ MONTH_NAMES = {
 
 
 def count_rows(rows):
-    """Return the total number of records loaded from the CSV file."""
     return len(rows)
 
 
 def sum_field(rows, field):
-    """Calculate the sum of a numeric field across all rows."""
     total = 0.0
     for row in rows:
         total += row[field]
@@ -29,14 +27,12 @@ def sum_field(rows, field):
 
 
 def average_field(rows, field):
-    """Calculate the arithmetic mean of a numeric field."""
     if not rows:
         return 0.0
     return sum_field(rows, field) / len(rows)
 
 
 def sum_by_group(rows, group_field, value_field):
-    """Aggregate a numeric field grouped by a categorical field."""
     totals = {}
     for row in rows:
         key = row[group_field]
@@ -45,7 +41,6 @@ def sum_by_group(rows, group_field, value_field):
 
 
 def top_group(totals):
-    """Return (name, value) for the group with the largest total."""
     best_name = None
     best_value = None
     for name, value in totals.items():
@@ -56,25 +51,21 @@ def top_group(totals):
 
 
 def sum_by_month(rows, value_field):
-    """Calculate totals ordered by month number."""
     monthly = sum_by_group(rows, "month", value_field)
     return dict(sorted(monthly.items()))
 
 
 def compare_two_groups(rows, group_field, group_a, group_b, value_field):
-    """Return totals for two specific groups in a categorical column."""
     totals = sum_by_group(rows, group_field, value_field)
     return totals.get(group_a, 0.0), totals.get(group_b, 0.0)
 
 
 def calculate_profit_per_unit(rows):
-    """Compute gross income per unit (gross_income / quantity) for each row and return its mean."""
     values = [row["gross_income"] / row["quantity"] for row in rows if row["quantity"] > 0]
     return sum(values) / len(values) if values else 0.0
 
 
 def format_answers(rows):
-    """Build the summary text for console output and results/answers.txt."""
     row_count = count_rows(rows)
     total_revenue = sum_field(rows, "total")
     avg_check = average_field(rows, "total")
@@ -115,14 +106,12 @@ def format_answers(rows):
 
 
 def save_answers(text, output_path):
-    """Save formatted answers to results/answers.txt."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text + "\n", encoding="utf-8")
 
 
 def run_numpy_analysis(rows):
-    """Run required NumPy array, filtering, and 2D table slice operations."""
     print("\n--- NumPy ---")
     values = np.array([row["total"] for row in rows])
     print("Форма массива values:", values.shape)
@@ -137,11 +126,9 @@ def run_numpy_analysis(rows):
 
 
 def build_charts(rows, charts_dir):
-    """Generate and save four Matplotlib charts into charts/."""
     out_dir = Path(charts_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Line chart: revenue by month
     monthly = sum_by_month(rows, "total")
     months = [MONTH_NAMES[m] for m in monthly.keys()]
     month_values = list(monthly.values())
@@ -155,7 +142,6 @@ def build_charts(rows, charts_dir):
     fig.savefig(out_dir / "by_month.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
-    # 2. Bar chart: revenue by product category (y-axis starts at 0)
     category_totals = sum_by_group(rows, "product_line", "total")
     sorted_cats = sorted(category_totals.items(), key=lambda x: x[1], reverse=True)
     cat_names = [item[0] for item in sorted_cats]
@@ -171,7 +157,6 @@ def build_charts(rows, charts_dir):
     fig.savefig(out_dir / "by_category.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
-    # 3. Histogram: distribution of Total check amounts
     totals = [row["total"] for row in rows]
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.hist(totals, bins=20, color="#ff7f0e", edgecolor="black", alpha=0.8)
@@ -181,7 +166,6 @@ def build_charts(rows, charts_dir):
     fig.savefig(out_dir / "total_hist.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
-    # 4. Scatter plot: Unit price vs Total
     prices = [row["unit_price"] for row in rows]
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.scatter(prices, totals, alpha=0.6, color="#9467bd", edgecolors="none")
