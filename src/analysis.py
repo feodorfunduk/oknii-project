@@ -1,11 +1,9 @@
-from pathlib import Path
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-try:
-    from load_data import load_sales_data
-except ImportError:
-    from src.load_data import load_sales_data
+from load_data import load_sales_data
+
 
 
 MONTH_NAMES = {
@@ -15,12 +13,8 @@ MONTH_NAMES = {
 }
 
 
-def count_rows(rows):
-    return len(rows)
-
-
 def sum_field(rows, field):
-    total = 0.0
+    total = 0
     for row in rows:
         total += row[field]
     return total
@@ -28,7 +22,7 @@ def sum_field(rows, field):
 
 def average_field(rows, field):
     if not rows:
-        return 0.0
+        return 0
     return sum_field(rows, field) / len(rows)
 
 
@@ -36,7 +30,7 @@ def sum_by_group(rows, group_field, value_field):
     totals = {}
     for row in rows:
         key = row[group_field]
-        totals[key] = totals.get(key, 0.0) + row[value_field]
+        totals[key] = totals.get(key, 0) + row[value_field]
     return totals
 
 
@@ -50,72 +44,60 @@ def top_group(totals):
     return best_name, best_value
 
 
-def sum_by_month(rows, value_field):
-    monthly = sum_by_group(rows, "month", value_field)
-    return dict(sorted(monthly.items()))
-
-
-def compare_two_groups(rows, group_field, group_a, group_b, value_field):
-    totals = sum_by_group(rows, group_field, value_field)
-    return totals.get(group_a, 0.0), totals.get(group_b, 0.0)
-
-
 def calculate_profit_per_unit(rows):
-    values = [row["gross_income"] / row["quantity"] for row in rows if row["quantity"] > 0]
-    return sum(values) / len(values) if values else 0.0
+    total = 0
+    count = 0
+    for row in rows:
+        if row["quantity"] > 0:
+            total += row["gross_income"] / row["quantity"]
+            count += 1
+    if count == 0:
+        return 0
+    return total / count
 
 
 def format_answers(rows):
-    row_count = count_rows(rows)
+    row_count = len(rows)
     total_revenue = sum_field(rows, "total")
     avg_check = average_field(rows, "total")
 
     category_totals = sum_by_group(rows, "product_line", "total")
     best_category, best_category_val = top_group(category_totals)
 
-    monthly_totals = sum_by_month(rows, "total")
-    jan_rev = monthly_totals.get(1, 0.0)
-    feb_rev = monthly_totals.get(2, 0.0)
-    mar_rev = monthly_totals.get(3, 0.0)
+    monthly_totals = sum_by_group(rows, "month", "total")
+    jan_rev = monthly_totals.get(1, 0)
+    feb_rev = monthly_totals.get(2, 0)
+    mar_rev = monthly_totals.get(3, 0)
 
-    naypyitaw_rev, yangon_rev = compare_two_groups(
-        rows, "city", "Naypyitaw", "Yangon", "total"
-    )
+    city_totals = sum_by_group(rows, "city", "total")
+    naypyitaw_rev = city_totals.get("Naypyitaw", 0)
+    yangon_rev = city_totals.get("Yangon", 0)
 
     mean_profit_per_unit = calculate_profit_per_unit(rows)
 
     lines = [
         f"Строк в файле: {row_count}",
-        f"Общая выручка (Total): {total_revenue:,.2f} USD",
-        f"Средний чек (Total): {avg_check:,.2f} USD",
-        f"Самая доходная категория: {best_category} ({best_category_val:,.2f} USD)",
-        (
-            "Выручка по месяцам: "
-            f"Январь — {jan_rev:,.2f} USD, "
-            f"Февраль — {feb_rev:,.2f} USD, "
-            f"Март — {mar_rev:,.2f} USD"
-        ),
-        (
-            "Сравнение городов: "
-            f"Naypyitaw — {naypyitaw_rev:,.2f} USD, "
-            f"Yangon — {yangon_rev:,.2f} USD"
-        ),
-        f"Средняя прибыль с 1 единицы товара (Gross income / Quantity): {mean_profit_per_unit:,.2f} USD",
+        f"Общая выручка (Total): {round(total_revenue, 2)} USD",
+        f"Средний чек (Total): {round(avg_check, 2)} USD",
+        f"Самая доходная категория: {best_category} ({round(best_category_val, 2)} USD)",
+        f"Выручка по месяцам: Январь — {round(jan_rev, 2)} USD, Февраль — {round(feb_rev, 2)} USD, Март — {round(mar_rev, 2)} USD",
+        f"Сравнение городов: Naypyitaw — {round(naypyitaw_rev, 2)} USD, Yangon — {round(yangon_rev, 2)} USD",
+        f"Средняя прибыль с 1 единицы товара: {round(mean_profit_per_unit, 2)} USD",
     ]
     return "\n".join(lines)
 
 
 def save_answers(text, output_path):
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text + "\n", encoding="utf-8")
+    os.makedirs("results", exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
 
 
 def run_numpy_analysis(rows):
     print("\n--- NumPy ---")
     values = np.array([row["total"] for row in rows])
     print("Форма массива values:", values.shape)
-    print("Среднее и максимум:", round(float(values.mean()), 2), round(float(values.max()), 2))
+    print("Среднее и максимум:", round(values.mean(), 2), round(values.max(), 2))
 
     above_average = values[values > values.mean()]
     print("Чеков выше среднего:", len(above_average))
@@ -126,12 +108,12 @@ def run_numpy_analysis(rows):
 
 
 def build_charts(rows, charts_dir):
-    out_dir = Path(charts_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    os.makedirs(charts_dir, exist_ok=True)
 
-    monthly = sum_by_month(rows, "total")
-    months = [MONTH_NAMES[m] for m in monthly.keys()]
-    month_values = list(monthly.values())
+    monthly = sum_by_group(rows, "month", "total")
+    month_nums = sorted(monthly.keys())
+    months = [MONTH_NAMES[m] for m in month_nums]
+    month_values = [monthly[m] for m in month_nums]
 
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.plot(months, month_values, marker="o", linewidth=2, color="#1f77b4")
@@ -139,7 +121,7 @@ def build_charts(rows, charts_dir):
     ax.set_xlabel("Месяц")
     ax.set_ylabel("Выручка, USD")
     ax.grid(True, linestyle="--", alpha=0.4)
-    fig.savefig(out_dir / "by_month.png", dpi=160, bbox_inches="tight")
+    fig.savefig(f"{charts_dir}/by_month.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
     category_totals = sum_by_group(rows, "product_line", "total")
@@ -154,7 +136,7 @@ def build_charts(rows, charts_dir):
     ax.set_xlabel("Категория")
     ax.set_ylabel("Выручка, USD")
     ax.tick_params(axis="x", rotation=20)
-    fig.savefig(out_dir / "by_category.png", dpi=160, bbox_inches="tight")
+    fig.savefig(f"{charts_dir}/by_category.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
     totals = [row["total"] for row in rows]
@@ -163,7 +145,7 @@ def build_charts(rows, charts_dir):
     ax.set_title("Распределение суммы чека (Total)")
     ax.set_xlabel("Сумма чека, USD")
     ax.set_ylabel("Количество покупок")
-    fig.savefig(out_dir / "total_hist.png", dpi=160, bbox_inches="tight")
+    fig.savefig(f"{charts_dir}/total_hist.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
     prices = [row["unit_price"] for row in rows]
@@ -172,15 +154,17 @@ def build_charts(rows, charts_dir):
     ax.set_title("Зависимость суммы чека от цены единицы товара")
     ax.set_xlabel("Цена за единицу (Unit price), USD")
     ax.set_ylabel("Сумма чека (Total), USD")
-    fig.savefig(out_dir / "price_vs_total.png", dpi=160, bbox_inches="tight")
+    fig.savefig(f"{charts_dir}/price_vs_total.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
 def main():
-    project_root = Path(__file__).resolve().parent.parent
-    data_path = project_root / "data" / "source.csv"
-    answers_path = project_root / "results" / "answers.txt"
-    charts_dir = project_root / "charts"
+    if not os.path.exists("data/source.csv"):
+        os.chdir("..")
+
+    data_path = "data/source.csv"
+    answers_path = "results/answers.txt"
+    charts_dir = "charts"
 
     rows = load_sales_data(data_path)
 
@@ -190,7 +174,7 @@ def main():
 
     run_numpy_analysis(rows)
     build_charts(rows, charts_dir)
-    print(f"\nРезультаты сохранены в {answers_path} и графики в {charts_dir}")
+    print("\nРезультаты и графики сохранены")
 
 
 if __name__ == "__main__":

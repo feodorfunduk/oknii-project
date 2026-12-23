@@ -1,16 +1,10 @@
 import csv
-from pathlib import Path
-
-
-def parse_month(date_str):
-    month_part = date_str.strip().split("/")[0]
-    return int(month_part)
+import os
 
 
 def load_sales_data(filepath):
-    path = Path(filepath)
     records = []
-    with path.open(mode="r", encoding="utf-8", newline="") as f:
+    with open(filepath, mode="r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
             records.append(
@@ -26,7 +20,7 @@ def load_sales_data(filepath):
                     "tax": float(row["Tax 5%"]),
                     "total": float(row["Total"]),
                     "date": row["Date"],
-                    "month": parse_month(row["Date"]),
+                    "month": int(row["Date"].strip().split("/")[0]),
                     "time": row["Time"],
                     "payment": row["Payment"],
                     "cogs": float(row["Cost of goods sold"]),
@@ -38,6 +32,7 @@ def load_sales_data(filepath):
 
 
 if __name__ == "__main__":
-    data_path = Path(__file__).resolve().parent.parent / "data" / "source.csv"
-    rows = load_sales_data(data_path)
-    print(f"Loaded {len(rows)} rows from {data_path.name}")
+    if not os.path.exists("data/source.csv"):
+        os.chdir("..")
+    rows = load_sales_data("data/source.csv")
+    print(f"Loaded {len(rows)} rows")
