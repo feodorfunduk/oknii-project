@@ -11,29 +11,6 @@
 
 **Какие категории товаров, города и месяцы приносят супермаркету наибольшую выручку?**
 
-## Структура проекта
-
-```text
-project/
-├── README.md
-├── data/
-│   └── source.csv
-├── src/
-│   ├── load_data.py
-│   └── analysis.py
-├── results/
-│   └── answers.txt
-├── charts/
-│   ├── by_month.png
-│   ├── by_category.png
-│   ├── total_hist.png
-│   └── price_vs_total.png
-├── dashboard/
-│   ├── LINK.txt
-│   └── dashboard.png
-└── report.md
-```
-
 ## Как запустить программу
 
 Требуется Python 3 с установленными библиотеками `numpy` и `matplotlib`.
@@ -52,4 +29,4 @@ python src/analysis.py
 
 ## Дашборд в Yandex DataLens
 
-Публичная ссылка на дашборд размещается в [dashboard/LINK.txt](dashboard/LINK.txt), а скриншот дашборда — в `dashboard/dashboard.png`.
+Публичная ссылка на дашборд: [dashboard/LINK.txt](dashboard/LINK.txt), скриншот дашборда: [dashboard/dashboard.png](dashboard/dashboard.png)
